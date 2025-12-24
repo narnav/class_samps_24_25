@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>User Management</title>
+  <style>
+    body { font-family: Arial; margin: 20px; }
+    img { width: 80px; height: 80px; object-fit: cover; }
+    .user { border: 1px solid #ccc; padding: 10px; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+
+  <h2>Create User</h2>
+  <input id="name" placeholder="Username" />
+  <input id="email" placeholder="Email" />
+  <button onclick="createUser()">Create</button>
+
+  <hr />
+
+  <h2>Users</h2>
+  <div id="users"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script>
+    const API = 'http://localhost:3000';
+
+    // Get all users
+    async function getUsers() {
+      const res = await axios.get(`${API}/users`);
+      const usersDiv = document.getElementById('users');
+      usersDiv.innerHTML = '';
+
+      res.data.forEach(user => {
+        usersDiv.innerHTML += `
+          <div class="user">
+            <p><b>ID:</b> ${user.id}</p>
+            <p><b>Name:</b> ${user.user_name}</p>
+            <p><b>Email:</b> ${user.email}</p>
+
+            ${user.img 
+              ? `<img src="${API}/uploads/${user.img}" />`
+              : `
+                <input type="file" onchange="uploadImage(${user.id}, this)" />
+              `
+            }
+
+            <br><br>
+            <button onclick="deleteUser(${user.id})">Delete</button>
+          </div>
+        `;
+      });
+    }
+
+    // Create user
+    async function createUser() {
+      const user_name = document.getElementById('name').value;
+      const email = document.getElementById('email').value;
+
+      await axios.post(`${API}/users`, { user_name, email });
+      getUsers();
+    }
+
+    // Upload image (one per user)
+    async function uploadImage(userId, input) {
+      const formData = new FormData();
+      formData.append('img', input.files[0]);
+
+      await axios.post(`${API}/users/${userId}/upload`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+
+      getUsers();
+    }
+
+    // Delete user
+    async function deleteUser(id) {
+      await axios.delete(`${API}/users/${id}`);
+      getUsers();
+    }
+
+    // Load users on page load
+    getUsers();
+  </script>
+
+</body>
+</html>
